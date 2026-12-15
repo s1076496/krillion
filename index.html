@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061521">
+  <title>Krillion — Deep Space, Tiny Fish</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #061521;
+      color: #e7fbff;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 50% 0%, #123a4a 0%, transparent 52%),
+        radial-gradient(ellipse at 100% 100%, #10283a 0%, transparent 45%),
+        #061521;
+    }
+
+    .game-shell { width: min(100%, 1000px); }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      margin: 0 2px 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #5ae6df66;
+      border-radius: 14px;
+      color: #63f4dd;
+      background: #113642;
+      box-shadow: 0 0 26px #45e6d522;
+      font-size: 23px;
+    }
+
+    h1 { margin: 0; font-size: clamp(22px, 4vw, 29px); letter-spacing: .11em; }
+    .subtitle { margin: 3px 0 0; color: #8db4c2; font-size: 12px; letter-spacing: .08em; }
+    .top-note { color: #84a8b7; font-size: 12px; text-align: right; }
+    .top-note strong { color: #d7f6f7; font-weight: 600; }
+
+    .cabinet {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #4bd8d544;
+      border-radius: 20px;
+      background: #071d2a;
+      box-shadow: 0 24px 80px #0008, 0 0 40px #1ebeb415;
+    }
+
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+
+    .hud {
+      position: absolute;
+      z-index: 1;
+      inset: 18px 20px auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .stat {
+      min-width: 90px;
+      padding: 9px 13px;
+      border: 1px solid #a2eff01f;
+      border-radius: 12px;
+      background: #061924bb;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-label { color: #85abb7; font-size: 9px; font-weight: 700; letter-spacing: .17em; }
+    .stat-value { margin-top: 2px; color: #ebffff; font-size: 20px; font-weight: 750; line-height: 1.15; }
+    .hud-center { display: flex; gap: 8px; }
+    .health { display: flex; gap: 4px; padding-top: 7px; }
+    .heart { color: #ff7b8b; font-size: 18px; text-shadow: 0 0 12px #ff5f7966; }
+    .heart.lost { color: #41616c; text-shadow: none; }
+
+    .overlay {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(90deg, #04121cc9, #04121c99 55%, #04121c55);
+      text-align: center;
+    }
+
+    .overlay[hidden] { display: none; }
+    .panel { width: min(100%, 410px); }
+    .eyebrow { color: #63e9d8; font-size: 11px; font-weight: 800; letter-spacing: .24em; }
+    .panel h2 { margin: 9px 0 8px; font-size: clamp(34px, 7vw, 55px); line-height: .98; letter-spacing: -.05em; }
+    .panel p { max-width: 350px; margin: 12px auto 23px; color: #a4c4ca; font-size: 14px; line-height: 1.6; }
+
+    .play-button {
+      min-width: 168px;
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 11px;
+      color: #062326;
+      background: linear-gradient(135deg, #6af3cb, #49dce8);
+      box-shadow: 0 7px 24px #35e0d233;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 850;
+      letter-spacing: .1em;
+      transition: transform .16s ease, filter .16s ease;
+    }
+
+    .play-button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .play-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    .microcopy { margin-top: 13px; color: #7295a1; font-size: 10px; letter-spacing: .08em; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 4px 0;
+      color: #7699a5;
+      font-size: 11px;
+    }
+
+    .footer strong { color: #b6d6db; font-weight: 600; }
+    .mobile-controls { display: none; }
+
+    @media (max-width: 620px) {
+      body { padding: 12px; }
+      .topbar { margin-bottom: 10px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .subtitle { font-size: 10px; }
+      .top-note { display: none; }
+      .cabinet { border-radius: 14px; }
+      .hud { inset: 9px 9px auto; }
+      .stat { min-width: 62px; padding: 6px 8px; border-radius: 9px; }
+      .stat-label { font-size: 7px; }
+      .stat-value { font-size: 15px; }
+      .hud-center { gap: 5px; }
+      .heart { font-size: 14px; }
+      .footer { font-size: 9px; }
+      .mobile-controls {
+        position: absolute;
+        z-index: 3;
+        inset: auto 12px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        pointer-events: none;
+      }
+      .pad { display: grid; grid-template-columns: repeat(3, 37px); grid-template-rows: repeat(2, 37px); gap: 3px; }
+      .pad button, .fire-button {
+        border: 1px solid #a1e9ed4d;
+        color: #d9ffff;
+        background: #07222dcc;
+        backdrop-filter: blur(6px);
+        touch-action: none;
+        pointer-events: auto;
+        font: inherit;
+      }
+      .pad button { border-radius: 10px; font-size: 16px; }
+      .pad button[data-key="ArrowUp"] { grid-column: 2; }
+      .pad button[data-key="ArrowLeft"] { grid-column: 1; grid-row: 2; }
+      .pad button[data-key="ArrowDown"] { grid-column: 2; grid-row: 2; }
+      .pad button[data-key="ArrowRight"] { grid-column: 3; grid-row: 2; }
+      .fire-button { width: 60px; height: 60px; border-radius: 50%; color: #66f1d8; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .mobile-controls { display: flex; }
+      .footer span:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <h1>KRILLION</h1>
+          <p class="subtitle">DEEP SPACE. TINY FISH. BIG TROUBLE.</p>
+        </div>
+      </div>
+      <div class="top-note"><strong>Survive the swarm</strong><br>One krill against the current</div>
+    </header>
+
+    <section class="cabinet" aria-label="Krillion arcade game">
+      <canvas id="game" aria-label="Underwater survival game. Move with WASD or arrow keys and aim and shoot with your mouse."></canvas>
+      <div class="hud" aria-live="polite">
+        <div class="stat"><div class="stat-label">SCORE</div><div class="stat-value" id="score">0000</div></div>
+        <div class="hud-center">
+          <div class="stat"><div class="stat-label">WAVE</div><div class="stat-value" id="wave">01</div></div>
+          <div class="stat"><div class="stat-label">BEST</div><div class="stat-value" id="best">0000</div></div>
+        </div>
+        <div class="health" id="health" aria-label="3 lives"></div>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <div class="eyebrow" id="eyebrow">A LITTLE FISH, A BIG UNIVERSE</div>
+          <h2 id="overlay-title">Make a<br>little splash.</h2>
+          <p id="overlay-copy">The deep is full of hungry things. Dodge the swarm, zap the nasties, and see how long one tiny krill can last.</p>
+          <button class="play-button" id="play" type="button">DIVE IN</button>
+          <div class="microcopy" id="microcopy">MOVE WASD / ARROWS &nbsp;·&nbsp; AIM + SHOOT MOUSE / SPACE</div>
+        </div>
+      </div>
+
+      <div class="mobile-controls" aria-label="Touch controls">
+        <div class="pad">
+          <button type="button" data-key="ArrowUp" aria-label="Move up">↑</button>
+          <button type="button" data-key="ArrowLeft" aria-label="Move left">←</button>
+          <button type="button" data-key="ArrowDown" aria-label="Move down">↓</button>
+          <button type="button" data-key="ArrowRight" aria-label="Move right">→</button>
+        </div>
+        <button class="fire-button" type="button" id="fire" aria-label="Shoot">ZAP</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span><strong>WASD / ARROWS</strong> swim &nbsp; <strong>MOUSE</strong> aim &nbsp; <strong>CLICK / SPACE</strong> zap</span>
+      <span><strong>P</strong> pause</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#game");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.querySelector("#overlay");
+      const playButton = document.querySelector("#play");
+      const scoreLabel = document.querySelector("#score");
+      const waveLabel = document.querySelector("#wave");
+      const bestLabel = document.querySelector("#best");
+      const healthLabel = document.querySelector("#health");
+      const keys = new Set();
+      const pointer = { x: 0, y: 0, firing: false, seen: false };
+      const world = { width: 960, height: 540, dpr: 1 };
+      const bubbles = Array.from({ length: 42 }, () => ({
+        x: Math.random() * 960, y: Math.random() * 540,
+        r: 1 + Math.random() * 4, speed: 8 + Math.random() * 24,
+        alpha: .08 + Math.random() * .22
+      }));
+      const state = {
+        mode: "ready", score: 0, best: loadBest(), wave: 1,
+        elapsed: 0, spawnTimer: 0, shotTimer: 0, damageFlash: 0,
+        player: { x: 480, y: 290, vx: 0, vy: 0, radius: 13, lives: 3, invulnerable: 0 },
+        enemies: [], shots: [], particles: []
+      };
+
+      function loadBest() {
+        try { return Number(localStorage.getItem("krillion-best")) || 0; }
+        catch { return 0; }
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        world.width = rect.width;
+        world.height = rect.height;
+        world.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * world.dpr);
+        canvas.height = Math.round(rect.height * world.dpr);
+        ctx.setTransform(world.dpr, 0, 0, world.dpr, 0, 0);
+      }
+
+      function updateHud() {
+        scoreLabel.textContent = String(state.score).padStart(4, "0");
+        waveLabel.textContent = String(state.wave).padStart(2, "0");
+        bestLabel.textContent = String(state.best).padStart(4, "0");
+        healthLabel.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+          const heart = document.createElement("span");
+          heart.className = `heart${i >= state.player.lives ? " lost" : ""}`;
+          heart.textContent = "♥";
+          heart.setAttribute("aria-hidden", "true");
+          healthLabel.append(heart);
+        }
+        healthLabel.setAttribute("aria-label", `${state.player.lives} lives`);
+      }
+
+      function showOverlay(kind) {
+        overlay.hidden = false;
+        const title = document.querySelector("#overlay-title");
+        const copy = document.querySelector("#overlay-copy");
+        const eyebrow = document.querySelector("#eyebrow");
+        const microcopy = document.querySelector("#microcopy");
+        if (kind === "ready") {
+          eyebrow.textContent = "A LITTLE FISH, A BIG UNIVERSE";
+          title.innerHTML = "Make a<br>little splash.";
+          copy.textContent = "The deep is full of hungry things. Dodge the swarm, zap the nasties, and see how long one tiny krill can last.";
+          playButton.textContent = "DIVE IN";
+          microcopy.textContent = "MOVE WASD / ARROWS · AIM + SHOOT MOUSE / SPACE";
+        } else if (kind === "paused") {
+          eyebrow.textContent = "TAKE A BREATHER";
+          title.textContent = "Paused.";
+          copy.textContent = "The swarm can wait. Your little krill is holding its breath.";
+          playButton.textContent = "KEEP SWIMMING";
+          microcopy.textContent = "PRESS P OR ESC TO RESUME";
+        } else {
+          eyebrow.textContent = "THE CURRENT WINS THIS ROUND";
+          title.innerHTML = "Nice<br>swimming.";
+          copy.textContent = `You scored ${state.score} points and made it to wave ${state.wave}. The deep is still out there.`;
+          playButton.textContent = "DIVE AGAIN";
+          microcopy.textContent = "YOUR BEST: " + String(state.best).padStart(4, "0");
+        }
+      }
+
+      function startGame() {
+        state.mode = "playing";
+        state.score = 0;
+        state.wave = 1;
+        state.elapsed = 0;
+        state.spawnTimer = .7;
+        state.shotTimer = 0;
+        state.damageFlash = 0;
+        state.player = { x: world.width / 2, y: world.height / 2, vx: 0, vy: 0, radius: 13, lives: 3, invulnerable: 1.3 };
+        state.enemies = [];
+        state.shots = [];
+        state.particles = [];
+        pointer.firing = false;
+        overlay.hidden = true;
+        updateHud();
+      }
+
+      function togglePause() {
+        if (state.mode === "playing") {
+          state.mode = "paused";
+          showOverlay("paused");
+        } else if (state.mode === "paused") {
+          state.mode = "playing";
+          overlay.hidden = true;
+        }
+      }
+
+      function aimAtPointer() {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = (pointer.clientX - rect.left) * world.width / rect.width;
+        pointer.y = (pointer.clientY - rect.top) * world.height / rect.height;
+      }
+
+      function spawnEnemy() {
+        const side = Math.floor(Math.random() * 4);
+        const margin = 30;
+        let x, y;
+        if (side === 0) { x = Math.random() * world.width; y = -margin; }
+        else if (side === 1) { x = world.width + margin; y = Math.random() * world.height; }
+        else if (side === 2) { x = Math.random() * world.width; y = world.height + margin; }
+        else { x = -margin; y = Math.random() * world.height; }
+        const kind = Math.random() < .22 ? "quick" : "slow";
+        state.enemies.push({
+          x, y, radius: kind === "quick" ? 9 : 13,
+          speed: (kind === "quick" ? 75 : 43) + state.wave * 3,
+          kind, phase: Math.random() * Math.PI * 2,
+          hue: kind === "quick" ? 345 : 24
+        });
+      }
+
+      function burst(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 35 + Math.random() * 130;
+          state.particles.push({
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: .3 + Math.random() * .4, maxLife: .7, color, size: 1.5 + Math.random() * 2.5
+          });
+        }
+      }
+
+      function shoot() {
+        const player = state.player;
+        const dx = pointer.x - player.x;
+        const dy = pointer.y - player.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        state.shots.push({ x: player.x, y: player.y, vx: dx / distance * 510, vy: dy / distance * 510, life: 1.1 });
+        state.shotTimer = .19;
+      }
+
+      function update(dt) {
+        if (state.mode !== "playing") return;
+        state.elapsed += dt;
+        state.wave = 1 + Math.floor(state.elapsed / 18);
+        state.shotTimer = Math.max(0, state.shotTimer - dt);
+        state.damageFlash = Math.max(0, state.damageFlash - dt);
+        state.player.invulnerable = Math.max(0, state.player.invulnerable - dt);
+
+        const player = state.player;
+        let dx = Number(keys.has("ArrowRight") || keys.has("d") || keys.has("D")) - Number(keys.has("ArrowLeft") || keys.has("a") || keys.has("A"));
+        let dy = Number(keys.has("ArrowDown") || keys.has("s") || keys.has("S")) - Number(keys.has("ArrowUp") || keys.has("w") || keys.has("W"));
+        const length = Math.hypot(dx, dy) || 1;
+        dx /= length;
+        dy /= length;
+        const speed = 235;
+        player.vx += (dx * speed - player.vx) * Math.min(1, dt * 10);
+        player.vy += (dy * speed - player.vy) * Math.min(1, dt * 10);
+        player.x = Math.max(player.radius, Math.min(world.width - player.radius, player.x + player.vx * dt));
+        player.y = Math.max(player.radius, Math.min(world.height - player.radius, player.y + player.vy * dt));
+
+        if ((pointer.firing || keys.has(" ")) && state.shotTimer <= 0) shoot();
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnEnemy();
+          state.spawnTimer = Math.max(.3, 1.18 - state.wave * .055) * (.72 + Math.random() * .55);
+        }
+
+        for (const enemy of state.enemies) {
+          const vx = player.x - enemy.x;
+          const vy = player.y - enemy.y;
+          const distance = Math.hypot(vx, vy) || 1;
+          enemy.x += vx / distance * enemy.speed * dt;
+          enemy.y += vy / distance * enemy.speed * dt;
+          enemy.phase += dt * 4;
+          if (distance < player.radius + enemy.radius && player.invulnerable <= 0) {
+            player.lives--;
+            player.invulnerable = 1.5;
+            state.damageFlash = .35;
+            burst(player.x, player.y, "#68f4df", 15);
+            enemy.x = -1000;
+            updateHud();
+            if (player.lives <= 0) {
+              state.mode = "over";
+              if (state.score > state.best) {
+                state.best = state.score;
+                try { localStorage.setItem("krillion-best", String(state.best)); } catch {}
+              }
+              updateHud();
+              showOverlay("over");
+            }
+          }
+        }
+        state.enemies = state.enemies.filter(enemy => enemy.x > -100 && enemy.x < world.width + 100);
+
+        for (const shot of state.shots) {
+          shot.x += shot.vx * dt;
+          shot.y += shot.vy * dt;
+          shot.life -= dt;
+          for (const enemy of state.enemies) {
+            if (Math.hypot(shot.x - enemy.x, shot.y - enemy.y) < enemy.radius + 5) {
+              shot.life = 0;
+              enemy.x = -1000;
+              state.score += enemy.kind === "quick" ? 20 : 10;
+              burst(enemy.x < -100 ? shot.x : enemy.x, enemy.y, enemy.kind === "quick" ? "#ff86a0" : "#ffca76", 7);
+              if (state.score > state.best) state.best = state.score;
+              updateHud();
+              break;
+            }
+          }
+        }
+        state.shots = state.shots.filter(shot => shot.life > 0 && shot.x > -20 && shot.x < world.width + 20 && shot.y > -20 && shot.y < world.height + 20);
+        state.enemies = state.enemies.filter(enemy => enemy.x > -100 && enemy.x < world.width + 100);
+        for (const particle of state.particles) {
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          particle.vx *= .97;
+          particle.vy *= .97;
+          particle.life -= dt;
+        }
+        state.particles = state.particles.filter(particle => particle.life > 0);
+      }
+
+      function drawBackground(dt) {
+        const gradient = ctx.createLinearGradient(0, 0, world.width, world.height);
+        gradient.addColorStop(0, "#0b3140");
+        gradient.addColorStop(.55, "#092533");
+        gradient.addColorStop(1, "#071a2a");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, world.width, world.height);
+        const glow = ctx.createRadialGradient(world.width * .48, world.height * .45, 10, world.width * .48, world.height * .45, world.width * .62);
+        glow.addColorStop(0, "#1a776d1c");
+        glow.addColorStop(1, "#07152100");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, world.width, world.height);
+        for (const bubble of bubbles) {
+          bubble.y -= bubble.speed * dt;
+          if (bubble.y < -8) { bubble.y = world.height + 8; bubble.x = Math.random() * world.width; }
+          ctx.beginPath();
+          ctx.arc(bubble.x / 960 * world.width, bubble.y / 540 * world.height, bubble.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(152, 238, 230, ${bubble.alpha})`;
+          ctx.fill();
+        }
+        ctx.strokeStyle = "#94eee00b";
+        ctx.lineWidth = 1;
+        const grid = 48;
+        for (let x = (world.width % grid) / 2; x < world.width; x += grid) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, world.height); ctx.stroke();
+        }
+        for (let y = (world.height % grid) / 2; y < world.height; y += grid) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(world.width, y); ctx.stroke();
+        }
+      }
+
+      function drawKrill(x, y, angle, scale = 1, color = "#62efd9") {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = color;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#d9fff1";
+        ctx.beginPath();
+        ctx.moveTo(8, -4); ctx.lineTo(22, 0); ctx.lineTo(8, 4); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#0a3440";
+        ctx.beginPath(); ctx.arc(-5, -2, 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#b1fff0";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 3; i++) {
+          const offset = -5 + i * 5;
+          const wave = Math.sin(state.elapsed * 13 + i) * 2;
+          ctx.beginPath(); ctx.moveTo(offset, 7); ctx.lineTo(offset - 3 + wave, 13 + i); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      let frameDelta = 0;
+      function draw() {
+        drawBackground(frameDelta);
+
+        for (const shot of state.shots) {
+          ctx.beginPath();
+          ctx.arc(shot.x, shot.y, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#a9fff0";
+          ctx.shadowBlur = 13;
+          ctx.shadowColor = "#51ffdf";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        for (const enemy of state.enemies) {
+          const wobble = Math.sin(enemy.phase) * 2;
+          ctx.save();
+          ctx.translate(enemy.x, enemy.y + wobble);
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = `hsla(${enemy.hue}, 90%, 65%, .65)`;
+          ctx.fillStyle = `hsl(${enemy.hue} 79% 59%)`;
+          ctx.beginPath();
+          ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#fff1d2";
+          ctx.beginPath(); ctx.arc(-3, -2, 2, 0, Math.PI * 2); ctx.arc(4, -2, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#271b2a";
+          ctx.beginPath(); ctx.arc(-3, -2, .8, 0, Math.PI * 2); ctx.arc(4, -2, .8, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        for (const particle of state.particles) {
+          ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+          ctx.fillStyle = particle.color;
+          ctx.beginPath(); ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        const player = state.player;
+        const angle = pointer.seen ? Math.atan2(pointer.y - player.y, pointer.x - player.x) : 0;
+        if (player.invulnerable <= 0 || Math.floor(performance.now() / 90) % 2 === 0) {
+          drawKrill(player.x, player.y, angle);
+        }
+        if (state.damageFlash > 0) {
+          ctx.fillStyle = `rgba(255, 95, 119, ${state.damageFlash * .18})`;
+          ctx.fillRect(0, 0, world.width, world.height);
+        }
+        if (state.mode === "ready") {
+          ctx.fillStyle = "#b9fff022";
+          ctx.beginPath(); ctx.arc(world.width * .22, world.height * .72, 2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(.04, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        frameDelta = dt;
+        update(dt);
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      canvas.addEventListener("pointermove", event => {
+        pointer.clientX = event.clientX;
+        pointer.clientY = event.clientY;
+        pointer.seen = true;
+        aimAtPointer();
+      });
+      canvas.addEventListener("pointerdown", event => {
+        pointer.clientX = event.clientX;
+        pointer.clientY = event.clientY;
+        pointer.seen = true;
+        aimAtPointer();
+        if (event.pointerType === "mouse" || event.pointerType === "pen") pointer.firing = true;
+      });
+      window.addEventListener("pointerup", () => { pointer.firing = false; });
+      window.addEventListener("keydown", event => {
+        const key = event.key;
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(key)) event.preventDefault();
+        keys.add(key);
+        if ((key === "p" || key === "P" || key === "Escape") && !event.repeat) togglePause();
+        if (key === "Enter" && (state.mode === "ready" || state.mode === "over")) startGame();
+      });
+      window.addEventListener("keyup", event => keys.delete(event.key));
+      window.addEventListener("blur", () => { keys.clear(); pointer.firing = false; });
+      playButton.addEventListener("click", () => {
+        if (state.mode === "paused") togglePause();
+        else startGame();
+      });
+
+      document.querySelectorAll(".pad button").forEach(button => {
+        const key = button.dataset.key;
+        button.addEventListener("pointerdown", event => { event.preventDefault(); keys.add(key); });
+        for (const type of ["pointerup", "pointerleave", "pointercancel"]) {
+          button.addEventListener(type, () => keys.delete(key));
+        }
+      });
+      document.querySelector("#fire").addEventListener("pointerdown", event => { event.preventDefault(); pointer.firing = true; });
+      for (const type of ["pointerup", "pointerleave", "pointercancel"]) {
+        document.querySelector("#fire").addEventListener(type, () => { pointer.firing = false; });
+      }
+
+      new ResizeObserver(resize).observe(canvas);
+      resize();
+      updateHud();
+      showOverlay("ready");
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
