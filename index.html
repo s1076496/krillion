@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111026">
+  <title>Krillion — How deep can you guess?</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f7f4ff;
+      --muted: #aaa5c5;
+      --panel: #1b1935;
+      --line: #393454;
+      --violet: #a18bff;
+      --cyan: #66e4ee;
+      --lime: #c8fa71;
+      --pink: #ff78b7;
+      --gold: #ffd86e;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -20%, #302453 0, transparent 56%),
+        radial-gradient(ellipse at 100% 80%, #15353c 0, transparent 35%),
+        #111026;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -90px;
+      width: 18px;
+      height: 18px;
+      border: 1px solid #a18bff36;
+      border-radius: 50%;
+      animation: float-up 12s linear infinite;
+    }
+    .bubble:nth-child(1) { left: 8%; animation-delay: 1s; }
+    .bubble:nth-child(2) { left: 24%; width: 10px; height: 10px; animation-delay: 6s; animation-duration: 15s; }
+    .bubble:nth-child(3) { left: 72%; width: 27px; height: 27px; animation-delay: 3s; animation-duration: 17s; }
+    .bubble:nth-child(4) { left: 91%; width: 12px; height: 12px; animation-delay: 9s; animation-duration: 13s; }
+    @keyframes float-up {
+      to { transform: translateY(-115vh) translateX(30px); opacity: 0; }
+    }
+
+    .app-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 27px 0 42px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid #b4a2ff71;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #826bff, #4a3ab2);
+      box-shadow: 0 8px 26px #7f67ff38;
+      font-size: 23px;
+      transform: rotate(-7deg);
+    }
+    .brand-name { font-size: 20px; font-weight: 900; letter-spacing: -.8px; }
+    .brand-name span { color: var(--cyan); }
+    .header-meta { display: flex; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #1a1830b5;
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+    .pill strong { color: var(--ink); }
+    .online-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px #c8fa71; }
+
+    main { padding-top: 40px; }
+    .intro { margin: 0 auto 25px; text-align: center; }
+    .eyebrow {
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 9px 0 6px; font-size: clamp(29px, 5vw, 46px); line-height: 1.08; letter-spacing: -1.7px; }
+    .intro p { margin: 0; color: var(--muted); font-size: 14px; }
+    .game-grid { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 18px; align-items: stretch; }
+    .game-card, .side-card {
+      border: 1px solid #393454;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #201e3c, #19172f 75%);
+      box-shadow: 0 20px 70px #05040e45, inset 0 1px #ffffff08;
+    }
+    .game-card { position: relative; min-height: 492px; padding: 27px 30px 25px; overflow: hidden; }
+    .game-card::before {
+      position: absolute;
+      top: -105px;
+      right: -78px;
+      width: 245px;
+      height: 245px;
+      border: 1px solid #a18bff17;
+      border-radius: 50%;
+      box-shadow: 0 0 0 24px #a18bff08, 0 0 0 49px #a18bff05;
+      content: "";
+      pointer-events: none;
+    }
+    .card-top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .round-label { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .round-label span { color: var(--cyan); }
+    .timer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 96px;
+      justify-content: flex-end;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      font-size: 21px;
+      font-weight: 900;
+    }
+    .timer svg { width: 17px; height: 17px; }
+    .timer.urgent { color: var(--pink); animation: pulse .7s ease-in-out infinite alternate; }
+    @keyframes pulse { to { transform: scale(1.08); } }
+    .timer-track { height: 4px; margin: 10px 0 30px; border-radius: 4px; background: #393454; overflow: hidden; }
+    .timer-fill { width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 1s linear; }
+    .question-kicker { color: #b6addd; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+    .question {
+      position: relative;
+      min-height: 68px;
+      margin: 8px 0 20px;
+      font-size: clamp(25px, 4vw, 37px);
+      line-height: 1.16;
+      letter-spacing: -1.1px;
+    }
+    .question.pop { animation: question-pop .35s ease-out; }
+    @keyframes question-pop { 50% { transform: scale(1.025); color: var(--cyan); } }
+    .input-row { display: flex; gap: 9px; }
+    .guess-input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      height: 53px;
+      padding: 0 16px;
+      border: 1px solid #484366;
+      border-radius: 13px;
+      outline: none;
+      color: var(--ink);
+      background: #131227;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .guess-input::placeholder { color: #797491; }
+    .guess-input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px #a18bff21; }
+    .guess-input:disabled { opacity: .58; }
+    .submit-btn, .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 13px;
+      color: #17142c;
+      background: linear-gradient(135deg, #d2ff7a, #a4ef7a);
+      box-shadow: 0 7px 22px #b6f97824;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .16s, filter .16s;
+    }
+    .submit-btn { min-width: 108px; height: 53px; padding: 0 17px; }
+    .submit-btn:hover, .primary-btn:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .submit-btn:active, .primary-btn:active { transform: translateY(0); }
+    .submit-btn:disabled { cursor: not-allowed; filter: grayscale(.6); opacity: .6; transform: none; }
+    .feedback { height: 23px; margin: 9px 2px 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .feedback.good { color: var(--lime); }
+    .feedback.bad { color: var(--pink); }
+    .feedback.deep { color: var(--gold); }
+    .answer-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 11px; }
+    .answer-slot {
+      display: flex;
+      min-width: 0;
+      min-height: 44px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border: 1px dashed #46415f;
+      border-radius: 11px;
+      color: #7f7b98;
+      background: #16152c80;
+      font-size: 11px;
+      font-weight: 750;
+      overflow: hidden;
+    }
+    .answer-slot .slot-number { flex: 0 0 auto; display: grid; width: 21px; height: 21px; place-items: center; border-radius: 7px; background: #282643; font-size: 10px; }
+    .answer-slot.filled { border-style: solid; border-color: #b1f26b65; color: var(--ink); background: #b1f26b0b; animation: slot-in .32s cubic-bezier(.2,.8,.2,1.3); }
+    .answer-slot.filled .slot-number { color: #17142c; background: var(--lime); }
+    .answer-slot .slot-answer { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @keyframes slot-in { from { transform: scale(.88); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+    .board-caption { display: flex; justify-content: space-between; margin: 18px 1px 0; color: var(--muted); font-size: 11px; }
+    .board-caption strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .side-stack { display: grid; grid-template-rows: 1fr auto; gap: 14px; }
+    .side-card { padding: 21px; }
+    .score-card { display: flex; min-height: 198px; flex-direction: column; justify-content: space-between; }
+    .side-title { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+    .score-value { margin: 15px 0 0; font-size: 51px; font-weight: 950; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .score-value.bump { animation: score-bump .4s ease-out; }
+    @keyframes score-bump { 50% { color: var(--lime); transform: scale(1.12); } }
+    .score-unit { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .best-score { padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .best-score strong { float: right; color: var(--gold); }
+    .tiers-card { padding-bottom: 17px; }
+    .tier-list { display: grid; gap: 9px; margin-top: 16px; }
+    .tier-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 9px; color: #d3cee4; font-size: 11px; font-weight: 750; }
+    .tier-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tier); box-shadow: 0 0 9px color-mix(in srgb, var(--tier), transparent 40%); }
+    .tier-row strong { color: var(--tier); font-size: 11px; }
+    .tier-note { margin: 14px 0 0; color: #817c9c; font-size: 10px; line-height: 1.5; }
+    .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-top: 19px; color: #817c9c; font-size: 11px; }
+    .category-count { display: flex; align-items: center; gap: 8px; }
+    .category-count strong { color: #c4b8ff; }
+    .keyboard-hint { display: flex; align-items: center; gap: 6px; }
+    kbd { padding: 3px 6px; border: 1px solid #47425f; border-radius: 5px; color: #b5afcd; background: #1b1935; font: inherit; }
+    .new-round {
+      padding: 0;
+      border: 0;
+      color: var(--cyan);
+      background: none;
+      font-size: 11px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+    .new-round:hover { text-decoration: underline; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #111026d9;
+      backdrop-filter: blur(7px);
+      text-align: center;
+    }
+    .overlay.show { display: flex; animation: fade-in .25s ease-out; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .result-content { width: min(390px, 100%); }
+    .result-icon { font-size: 48px; }
+    .result-content h2 { margin: 8px 0 5px; font-size: 31px; letter-spacing: -1px; }
+    .result-content p { margin: 0 auto 17px; color: var(--muted); line-height: 1.6; }
+    .result-score { margin-bottom: 20px; color: var(--lime); font-size: 42px; font-weight: 950; }
+    .primary-btn { min-height: 48px; padding: 0 21px; }
+    .result-discoveries { margin: 0 0 20px; color: #c1bbd8; font-size: 12px; line-height: 1.8; }
+    .toast { position: fixed; right: 22px; bottom: 20px; z-index: 5; padding: 11px 15px; border: 1px solid #504a69; border-radius: 12px; color: var(--ink); background: #24213e; box-shadow: 0 8px 30px #0005; font-size: 12px; opacity: 0; transform: translateY(9px); transition: opacity .2s, transform .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 760px) {
+      .app-shell { width: min(600px, calc(100% - 28px)); padding-top: 18px; }
+      main { padding-top: 29px; }
+      .game-grid { grid-template-columns: 1fr; }
+      .game-card { min-height: auto; padding: 22px 19px; }
+      .side-stack { grid-template-columns: 1fr 1.2fr; grid-template-rows: auto; }
+      .score-card { min-height: 181px; }
+      .tiers-card { padding: 18px 15px; }
+      .tier-list { gap: 8px; }
+      .bottom-bar { flex-wrap: wrap; }
+    }
+    @media (max-width: 470px) {
+      .header-meta .pill:first-child { display: none; }
+      .brand-mark { width: 37px; height: 37px; }
+      .intro p { max-width: 300px; margin: 0 auto; line-height: 1.5; }
+      .game-card { padding: 19px 14px; border-radius: 18px; }
+      .question { min-height: 78px; }
+      .input-row { gap: 7px; }
+      .submit-btn { min-width: 54px; padding: 0 12px; font-size: 0; }
+      .submit-btn svg { width: 19px; height: 19px; }
+      .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .side-stack { grid-template-columns: 1fr; }
+      .score-card { min-height: 155px; }
+      .score-value { font-size: 43px; }
+      .bottom-bar { align-items: flex-start; }
+      .keyboard-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i></div>
+  <div class="app-shell">
+    <header>
+      <a class="brand" href="#" aria-label="Krillion home">
+        <span class="brand-mark" aria-hidden="true">🫧</span>
+        <span class="brand-name">kri<span>llion</span></span>
+      </a>
+      <div class="header-meta">
+        <span class="pill"><span class="online-dot"></span> SOLO DEEP DIVE</span>
+        <span class="pill">BEST <strong id="header-best">0</strong></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow">The deeper you go, the bigger you score</div>
+        <h1>How deep can you guess?</h1>
+        <p>8 answers. 60 seconds. Find the guesses nobody else thinks of.</p>
+      </section>
+
+      <section class="game-grid" aria-label="Krillion game">
+        <div class="game-card">
+          <div class="card-top">
+            <div class="round-label">DEEP DIVE <span id="round-number">#01</span></div>
+            <div class="timer" id="timer" aria-label="Time remaining">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span id="time-left">60</span><span style="font-size:12px">s</span>
+            </div>
+          </div>
+          <div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timer-fill"></div></div>
+          <div class="question-kicker">Your category</div>
+          <h2 class="question" id="question">Loading your category…</h2>
+          <form id="guess-form" autocomplete="off">
+            <label class="sr-only" for="guess-input">Type an answer and press enter</label>
+            <div class="input-row">
+              <input class="guess-input" id="guess-input" name="guess" maxlength="70" placeholder="Type any answer…" spellcheck="false" aria-describedby="feedback">
+              <button class="submit-btn" id="submit-btn" type="submit">
+                LOCK IT IN
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6"></path></svg>
+              </button>
+            </div>
+          </form>
+          <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+          <div class="answer-board" id="answer-board" aria-label="Your discovered answers"></div>
+          <div class="board-caption"><span>DISCOVERIES</span><strong><span id="found-count">0</span> / 8</strong></div>
+          <div class="overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+            <div class="result-content">
+              <div class="result-icon" id="result-icon">🌊</div>
+              <h2 id="result-title">Dive complete!</h2>
+              <p id="result-copy"></p>
+              <div class="result-score" id="result-score">0 pts</div>
+              <div class="result-discoveries" id="result-discoveries"></div>
+              <button class="primary-btn" id="next-round" type="button">DIVE AGAIN <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side-stack" aria-label="Score and point tiers">
+          <section class="side-card score-card">
+            <div class="side-title"><span>YOUR SCORE</span><span aria-hidden="true">✦</span></div>
+            <div><div class="score-value" id="score">0</div><div class="score-unit">points this dive</div></div>
+            <div class="best-score">Personal best <strong id="best-score">0</strong></div>
+          </section>
+          <section class="side-card tiers-card">
+            <div class="side-title"><span>THE DEEPER, THE BETTER</span></div>
+            <div class="tier-list">
+              <div class="tier-row" style="--tier:#8c88a5"><span class="tier-dot"></span><span>Plankton</span><strong>10 pts</strong></div>
+              <div class="tier-row" style="--tier:#72d7d9"><span class="tier-dot"></span><span>Too clever</span><strong>15 pts</strong></div>
+              <div class="tier-row" style="--tier:#75b9ff"><span class="tier-dot"></span><span>Schooler</span><strong>30 pts</strong></div>
+              <div class="tier-row" style="--tier:#a88cff"><span class="tier-dot"></span><span>Rare</span><strong>60 pts</strong></div>
+              <div class="tier-row" style="--tier:#ff83c2"><span class="tier-dot"></span><span>Deep cut</span><strong>85 pts</strong></div>
+              <div class="tier-row" style="--tier:#ffd86e"><span class="tier-dot"></span><span>1 in a krillion</span><strong>100 pts</strong></div>
+            </div>
+            <p class="tier-note">There’s exactly one krillion answer in each category. Points reflect how likely a guess is—not how many answers sit in a tier.</p>
+          </section>
+        </aside>
+      </section>
+      <div class="bottom-bar">
+        <div class="category-count"><span aria-hidden="true">✧</span> <strong>5,000 categories</strong> · 1,000 answers each</div>
+        <div class="keyboard-hint">Quick play <kbd>ENTER</kbd> to submit</div>
+        <button class="new-round" id="skip-round" type="button">NEW CATEGORY ↗</button>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="game-data">
+  {
+    "version": 1,
+    "categoryCount": 5000,
+    "answersPerCategory": 1000,
+    "tierCounts": [20, 40, 100, 89, 750, 1],
+    "tierNames": ["plankton", "too clever", "schooler", "rare", "deep cut", "1 in a krillion"],
+    "tierPoints": [10, 15, 30, 60, 85, 100],
+    "topicPhrases": {
+      "fruit": "a fruit", "animals": "an animal", "things at the beach": "something you'd find at the beach",
+      "pizza toppings": "a pizza topping", "things in a kitchen": "something in a kitchen",
+      "countries": "a country", "desserts": "a dessert", "sports": "a sport",
+      "things in a backpack": "something in a backpack", "musical instruments": "a musical instrument",
+      "things in space": "something in space", "breakfast foods": "a breakfast food",
+      "things that fly": "something that flies", "school subjects": "a school subject",
+      "video games": "a video game", "things in a garden": "something in a garden",
+      "things that are red": "something red", "movie characters": "a movie character",
+      "things at a party": "something at a party", "things you wear": "something you wear"
+    },
+    "categoryFrames": [
+      "you'd associate with {setting}", "you might find at {setting}",
+      "you'd pack for {setting}", "you might see during {setting}",
+      "you'd bring to {setting}", "you'd choose for {setting}",
+      "you'd expect on {setting}", "you'd talk about during {setting}",
+      "you'd use during {setting}", "you'd remember from {setting}"
+    ],
+    "settings": [
+      "a picnic", "school", "a camping trip", "a road trip", "a birthday party",
+      "a beach day", "a grocery run", "a lunch break", "a hiking trip", "movie night",
+      "winter", "summer vacation", "a restaurant", "a garden", "a farm",
+      "a city park", "a wedding", "a music festival", "a rainy day", "breakfast",
+      "a sports game", "science class", "a long flight", "a sleepover", "the weekend"
+    ],
+    "modifiers": [
+      "wild", "baby", "giant", "tiny", "arctic", "tropical", "desert", "mountain",
+      "river", "forest", "farm", "city", "ancient", "modern", "classic", "local",
+      "imported", "frozen", "dried", "fresh", "spicy", "sweet", "salty", "smoked",
+      "grilled", "baked", "fried", "mini", "oversized", "red", "blue", "green",
+      "golden", "black", "white", "striped", "spotted", "rare", "famous", "legendary",
+      "secret", "glowing", "invisible", "enchanted", "underwater", "prehistoric",
+      "midnight", "moonlit", "crystal"
+    ],
+    "topics": [
+      {"label":"fruit","answers":["apple","banana","orange","strawberry","grape","watermelon","pineapple","mango","peach","pear","blueberry","cherry","lemon","kiwi","raspberry","plum","coconut","avocado","lime","blackberry"]},
+      {"label":"animals","answers":["dog","cat","horse","elephant","lion","tiger","giraffe","monkey","bear","rabbit","dolphin","penguin","zebra","fox","wolf","kangaroo","panda","owl","eagle","turtle"]},
+      {"label":"things at the beach","answers":["sand","shell","towel","umbrella","sunscreen","surfboard","seagull","bucket","shovel","beach ball","sunglasses","flip-flops","lifeguard","snorkel","sandcastle","wave","starfish","crab","swimsuit","ice cream"]},
+      {"label":"pizza toppings","answers":["pepperoni","mushrooms","cheese","sausage","olives","onions","peppers","bacon","pineapple","ham","tomatoes","spinach","chicken","garlic","anchovies","basil","jalapeños","meatballs","artichoke","extra cheese"]},
+      {"label":"things in a kitchen","answers":["spoon","fork","knife","plate","cup","fridge","oven","microwave","toaster","blender","pan","pot","spatula","kettle","sink","cutting board","mug","dishwasher","colander","apron"]},
+      {"label":"countries","answers":["Canada","Japan","France","Italy","Brazil","Australia","Mexico","India","China","Spain","Germany","Egypt","Greece","Iceland","Ireland","Kenya","Thailand","Norway","South Korea","New Zealand"]},
+      {"label":"desserts","answers":["ice cream","cake","cookie","brownie","pie","doughnut","cupcake","pudding","cheesecake","chocolate","candy","muffin","tart","waffle","pancake","fudge","crème brûlée","sorbet","cinnamon roll","macaron"]},
+      {"label":"sports","answers":["soccer","basketball","baseball","tennis","football","swimming","hockey","volleyball","golf","boxing","rugby","cricket","skiing","surfing","wrestling","badminton","gymnastics","track","cycling","skateboarding"]},
+      {"label":"things in a backpack","answers":["book","pencil","notebook","water bottle","laptop","snack","phone","charger","headphones","wallet","keys","folder","umbrella","jacket","lunch","gum","pen","sunglasses","tablet","hand sanitizer"]},
+      {"label":"musical instruments","answers":["guitar","piano","drums","violin","flute","trumpet","saxophone","cello","clarinet","ukulele","harp","trombone","bass","accordion","banjo","oboe","xylophone","tuba","harmonica","synthesizer"]},
+      {"label":"things in space","answers":["star","planet","moon","asteroid","comet","galaxy","rocket","satellite","astronaut","black hole","Mars","Earth","Jupiter","nebula","meteor","spaceship","the Sun","Venus","Saturn","space station"]},
+      {"label":"breakfast foods","answers":["eggs","toast","cereal","pancakes","waffles","bacon","oatmeal","yogurt","bagel","fruit","sausage","hash browns","muffin","croissant","smoothie","porridge","omelette","granola","avocado toast","French toast"]},
+      {"label":"things that fly","answers":["bird","airplane","helicopter","butterfly","bee","kite","balloon","bat","dragonfly","mosquito","eagle","parrot","ladybug","drone","glider","firefly","seagull","pigeon","fly","rocket"]},
+      {"label":"school subjects","answers":["math","science","English","history","art","geography","biology","chemistry","physics","music","physical education","literature","French","computer science","drama","algebra","Spanish","economics","writing","gym"]},
+      {"label":"video games","answers":["Minecraft","Mario Kart","Fortnite","The Sims","Roblox","Tetris","Pokémon","Super Mario","Animal Crossing","Zelda","Among Us","Call of Duty","Sonic","Pac-Man","Stardew Valley","Overwatch","FIFA","Halo","Street Fighter","Skyrim"]},
+      {"label":"things in a garden","answers":["flower","tree","grass","tomato","rose","tulip","sunflower","vegetable","carrot","watering can","shovel","soil","bush","fence","worm","bee","birdbath","cucumber","pumpkin","ladybug"]},
+      {"label":"things that are red","answers":["apple","fire truck","strawberry","tomato","stop sign","cherry","rose","ladybug","heart","Santa suit","chili pepper","ruby","barn","lobster","carnation","blood","red panda","poppy","raspberry","cranberry"]},
+      {"label":"movie characters","answers":["Harry Potter","Darth Vader","Shrek","Spider-Man","Batman","Elsa","Indiana Jones","James Bond","Woody","Jack Sparrow","Hermione Granger","The Joker","Forrest Gump","Yoda","Katniss Everdeen","Iron Man","Buzz Lightyear","Willy Wonka","Gandalf","Mulan"]},
+      {"label":"things at a party","answers":["balloons","cake","music","confetti","friends","snacks","presents","drinks","dancing","streamers","pizza","games","party hats","candles","ice cream","DJ","decorations","chips","punch","photobooth"]},
+      {"label":"things you wear","answers":["shirt","pants","shoes","socks","hat","jacket","dress","sweater","shorts","scarf","gloves","jeans","sunglasses","boots","skirt","tie","hoodie","belt","watch","sneakers"]}
+    ],
+    "aliases": {
+      "soda": "soft drink", "pop": "soft drink", "aubergine": "eggplant",
+      "courgette": "zucchini", "trainers": "sneakers", "runners": "sneakers",
+      "fries": "French fries", "chips": "potato chips", "soccer ball": "soccer",
+      "coke": "Coca-Cola", "grey": "gray"
+    }
+  }
+  </script>
+  <script>
+    "use strict";
+
+    const DATA = JSON.parse(document.getElementById("game-data").textContent);
+    const TIERS = [
+      { name: DATA.tierNames[0], points: DATA.tierPoints[0], count: DATA.tierCounts[0], className: "plankton" },
+      { name: DATA.tierNames[1], points: DATA.tierPoints[1], count: DATA.tierCounts[1], className: "clever" },
+      { name: DATA.tierNames[2], points: DATA.tierPoints[2], count: DATA.tierCounts[2], className: "schooler" },
+      { name: DATA.tierNames[3], points: DATA.tierPoints[3], count: DATA.tierCounts[3], className: "rare" },
+      { name: DATA.tierNames[4], points: DATA.tierPoints[4], count: DATA.tierCounts[4], className: "deep" },
+      { name: DATA.tierNames[5], points: DATA.tierPoints[5], count: DATA.tierCounts[5], className: "krillion" }
+    ];
+    const ROUND_SECONDS = 60;
+    const DISCOVERIES_TO_WIN = 8;
+    const BOARD_SIZE = DATA.answersPerCategory;
+    const MODIFIER_COUNT = DATA.modifiers.length;
+    const commonTierEnd = TIERS[0].count;
+    const cleverTierEnd = commonTierEnd + TIERS[1].count;
+    const schoolerTierEnd = cleverTierEnd + TIERS[2].count;
+    const rareTierEnd = schoolerTierEnd + TIERS[3].count;
+    const node = (id) => document.getElementById(id);
+    const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+
+    let activeCategory = null;
+    let found = [];
+    let score = 0;
+    let timeRemaining = ROUND_SECONDS;
+    let roundNumber = 0;
+    let timerId = null;
+    let toastId = null;
+    let bestScore = Number(localStorage.getItem("krillion-best") || 0);
+
+    function tierAt(answerIndex) {
+      if (answerIndex < commonTierEnd) return TIERS[0];
+      if (answerIndex < cleverTierEnd) return TIERS[1];
+      if (answerIndex < schoolerTierEnd) return TIERS[2];
+      if (answerIndex < rareTierEnd) return TIERS[3];
+      if (answerIndex < BOARD_SIZE - 1) return TIERS[4];
+      return TIERS[5];
+    }
+
+    function categoryAt(index) {
+      const topicIndex = index % DATA.topics.length;
+      const topic = DATA.topics[topicIndex];
+      const variant = Math.floor(index / DATA.topics.length);
+      const frame = DATA.categoryFrames[Math.floor(variant / DATA.settings.length)];
+      const setting = DATA.settings[variant % DATA.settings.length];
+      const prompt = `Name ${DATA.topicPhrases[topic.label]} ${frame.replace("{setting}", setting)}.`;
+      const answers = topic.answers.map((text, i) => ({ text, tier: tierAt(i), index: i }));
+
+      // The bank is expanded only for the category being played; its rank, not
+      // its generated frequency, sets the answer's point tier.
+      for (let modifierIndex = 0; modifierIndex < MODIFIER_COUNT; modifierIndex++) {
+        for (const seed of topic.answers) {
+          const text = `${DATA.modifiers[modifierIndex]} ${seed}`;
+          const answerIndex = answers.length;
+          answers.push({ text, tier: tierAt(answerIndex), index: answerIndex });
+        }
+      }
+
+      if (answers.length !== BOARD_SIZE) throw new Error(`Answer bank must contain ${BOARD_SIZE} entries.`);
+      const answerMap = new Map(answers.map((answer) => [normalize(answer.text), answer]));
+      return { id: index, topic, prompt, answers, answerMap };
+    }
+
+    function getBestScore() {
+      const saved = Number(localStorage.getItem("krillion-best"));
+      return Number.isFinite(saved) && saved >= 0 ? saved : 0;
+    }
+
+    function chooseCategory() {
+      let index = Math.floor(Math.random() * DATA.categoryCount);
+      if (activeCategory && DATA.categoryCount > 1) {
+        while (index === activeCategory.id) index = Math.floor(Math.random() * DATA.categoryCount);
+      }
+      return categoryAt(index);
+    }
+
+    function renderBoard() {
+      node("answer-board").replaceChildren();
+      for (let i = 0; i < DISCOVERIES_TO_WIN; i++) {
+        const answer = found[i];
+        const slot = document.createElement("div");
+        slot.className = `answer-slot${answer ? " filled" : ""}`;
+        if (answer) slot.title = `${answer.text} · ${answer.tier.name} · ${answer.tier.points} points`;
+        const number = document.createElement("span");
+        number.className = "slot-number";
+        number.textContent = answer ? `+${answer.tier.points}` : String(i + 1).padStart(2, "0");
+        const label = document.createElement("span");
+        label.className = "slot-answer";
+        label.textContent = answer ? answer.text : "???";
+        slot.append(number, label);
+        node("answer-board").append(slot);
+      }
+      node("found-count").textContent = String(found.length);
+    }
+
+    function updateScore(points) {
+      score += points;
+      node("score").textContent = String(score);
+      node("score").classList.remove("bump");
+      void node("score").offsetWidth;
+      node("score").classList.add("bump");
+      if (score > bestScore) {
+        bestScore = score;
+        node("best-score").textContent = String(bestScore);
+        node("header-best").textContent = String(bestScore);
+        localStorage.setItem("krillion-best", String(bestScore));
+      }
+    }
+
+    function levenshteinWithinOne(a, b) {
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let i = 0, j = 0, edits = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { i++; j++; continue; }
+        edits++;
+        if (edits > 1) return false;
+        if (a.length > b.length) i++;
+        else if (b.length > a.length) j++;
+        else { i++; j++; }
+      }
+      if (i < a.length || j < b.length) edits++;
+      return edits <= 1;
+    }
+
+    function findAnswer(raw) {
+      const key = normalize(raw);
+      if (!key) return null;
+      const direct = activeCategory.answerMap.get(key);
+      if (direct) return direct;
+
+      const alias = DATA.aliases[key];
+      if (alias) {
+        const mapped = activeCategory.answerMap.get(normalize(alias));
+        if (mapped) return mapped;
+      }
+
+      const singular = key.endsWith("s") && key.length > 3 ? key.slice(0, -1) : `${key}s`;
+      const pluralMatch = activeCategory.answerMap.get(singular);
+      if (pluralMatch) return pluralMatch;
+
+      if (key.length < 5) return null;
+      for (const [candidate, answer] of activeCategory.answerMap) {
+        if (Math.min(key.length, candidate.length) < 5) continue;
+        if (levenshteinWithinOne(key, candidate)) return answer;
+      }
+      return null;
+    }
+
+    function showToast(message) {
+      const toast = node("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastId);
+      toastId = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function setFeedback(message, kind = "") {
+      const feedback = node("feedback");
+      feedback.textContent = message;
+      feedback.className = `feedback${kind ? ` ${kind}` : ""}`;
+    }
+
+    function submitGuess(event) {
+      event.preventDefault();
+      if (!timerId) return;
+      const input = node("guess-input");
+      const guess = input.value.trim();
+      if (!guess) {
+        setFeedback("Type an answer first.", "bad");
+        input.focus();
+        return;
+      }
+      const answer = findAnswer(guess);
+      if (!answer) {
+        setFeedback("Not on this board—try another angle.", "bad");
+        input.select();
+        return;
+      }
+      if (found.some((item) => item.index === answer.index)) {
+        setFeedback(`Already found: ${answer.text}.`, "bad");
+        input.select();
+        return;
+      }
+
+      found.push(answer);
+      updateScore(answer.tier.points);
+      renderBoard();
+      const krillion = answer.tier === TIERS[5];
+      setFeedback(`${answer.tier.name.toUpperCase()}! +${answer.tier.points} points${krillion ? " — ONE IN A KRILLION!" : ""}`, krillion ? "deep" : "good");
+      input.value = "";
+      input.focus();
+      if (krillion) showToast("🌟 The one-in-a-krillion answer!");
+      if (found.length >= DISCOVERIES_TO_WIN) finishRound(true);
+    }
+
+    function finishRound(won) {
+      if (!timerId) return;
+      clearInterval(timerId);
+      timerId = null;
+      node("guess-input").disabled = true;
+      node("submit-btn").disabled = true;
+      node("timer").classList.remove("urgent");
+      node("result-icon").textContent = won ? "🏆" : "🌊";
+      node("result-title").textContent = won ? "Deep dive complete!" : "Time to surface!";
+      node("result-copy").textContent = won
+        ? "Eight discoveries—nice work. Ready to explore another category?"
+        : `You found ${found.length} of 8 answers. Every guess takes you a little deeper.`;
+      node("result-score").textContent = `${score} pts`;
+      node("result-discoveries").textContent = found.length
+        ? found.map((answer) => `${answer.text} (+${answer.tier.points})`).join(" · ")
+        : "No discoveries this time. The deep is still waiting.";
+      node("result-overlay").classList.add("show");
+      node("next-round").focus();
+    }
+
+    function tick() {
+      timeRemaining = Math.max(0, timeRemaining - 1);
+      node("time-left").textContent = String(timeRemaining);
+      node("timer-fill").style.width = `${(timeRemaining / ROUND_SECONDS) * 100}%`;
+      if (timeRemaining <= 10) node("timer").classList.add("urgent");
+      if (timeRemaining === 0) finishRound(false);
+    }
+
+    function startRound() {
+      if (timerId) clearInterval(timerId);
+      roundNumber++;
+      activeCategory = chooseCategory();
+      found = [];
+      score = 0;
+      timeRemaining = ROUND_SECONDS;
+      node("round-number").textContent = `#${String(roundNumber).padStart(2, "0")}`;
+      node("question").textContent = activeCategory.prompt;
+      node("question").classList.remove("pop");
+      void node("question").offsetWidth;
+      node("question").classList.add("pop");
+      node("score").textContent = "0";
+      node("time-left").textContent = String(timeRemaining);
+      node("timer-fill").style.width = "100%";
+      node("timer").classList.remove("urgent");
+      node("guess-input").disabled = false;
+      node("guess-input").value = "";
+      node("submit-btn").disabled = false;
+      node("result-overlay").classList.remove("show");
+      setFeedback("Common answers are only the surface…");
+      renderBoard();
+      timerId = setInterval(tick, 1000);
+      node("guess-input").focus({ preventScroll: true });
+    }
+
+    node("guess-form").addEventListener("submit", submitGuess);
+    node("next-round").addEventListener("click", startRound);
+    node("skip-round").addEventListener("click", startRound);
+    bestScore = getBestScore();
+    node("best-score").textContent = String(bestScore);
+    node("header-best").textContent = String(bestScore);
+    startRound();
+  </script>
+</body>
+</html>
